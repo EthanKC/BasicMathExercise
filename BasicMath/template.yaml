@@ -1,0 +1,49 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  BasicMath
+
+  Sample SAM Template for BasicMath
+
+Globals:
+  Function:
+    Timeout: 3
+
+Resources:
+  BasicMathFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: basic-math/
+      Handler: index.lambdaHandler
+      Runtime: nodejs24.x
+      Architectures:
+        - x86_64
+      Events:
+        Math:
+          Type: Api
+          Properties:
+            Path: /math/{operation}/{num1}/{num2}
+            Method: get
+
+    Metadata: # Manage esbuild properties
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: "es2020"
+        Sourcemap: true
+        EntryPoints: 
+        - index.ts
+
+Outputs:
+  # ServerlessRestApi is an implicit API created out of Events key under Serverless::Function
+  # Find out more about other implicit resources you can reference within SAM
+  # https://github.com/awslabs/serverless-application-model/blob/master/docs/internals/generated_resources.rst#api
+  BasicMathApi:
+    Description: "API Gateway endpoint URL for Prod stage for Basic Math function"
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/Prod/math/"
+  BasicMathFunction:
+    Description: "Basic Math Lambda Function ARN"
+    Value: !GetAtt BasicMathFunction.Arn
+  BasicMathFunctionIamRole:
+    Description: "Implicit IAM Role created for Basic Math function"
+    Value: !GetAtt BasicMathFunctionRole.Arn

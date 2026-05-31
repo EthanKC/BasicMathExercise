@@ -1,0 +1,37 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  LearnAPIConnect
+  Sample SAM Template for LearnAPIConnect - WebSocket API
+
+Globals:
+  Function:
+    Timeout: 3
+
+Resources:
+
+  ConnectFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: connect/
+      Handler: index.lambdaHandler
+      Runtime: nodejs24.x
+      Architectures:
+        - x86_64
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: "es2020"
+        Sourcemap: true
+        EntryPoints:
+          - index.ts
+
+Outputs:
+  ConnectFunction:
+    Description: "Connect Lambda Function ARN"
+    Value: !GetAtt ConnectFunction.Arn
+
+  ConnectFunctionIamRole:
+    Description: "Implicit IAM Role created for Connect function"
+    Value: !GetAtt ConnectFunctionRole.Arn

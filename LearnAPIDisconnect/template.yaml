@@ -1,0 +1,37 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  LearnAPIDisconnect
+  Sample SAM Template for LearnAPIDisconnect - WebSocket API
+
+Globals:
+  Function:
+    Timeout: 3
+
+Resources:
+
+  DisconnectFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: disconnect/
+      Handler: index.lambdaHandler
+      Runtime: nodejs24.x
+      Architectures:
+        - x86_64
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: "es2020"
+        Sourcemap: true
+        EntryPoints:
+          - index.ts
+
+Outputs:
+  DisconnectFunction:
+    Description: "Disconnect Lambda Function ARN"
+    Value: !GetAtt DisconnectFunction.Arn
+
+  DisconnectFunctionIamRole:
+    Description: "Implicit IAM Role created for Disconnect function"
+    Value: !GetAtt DisconnectFunctionRole.Arn
