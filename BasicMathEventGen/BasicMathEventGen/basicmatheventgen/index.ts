@@ -55,12 +55,14 @@ async function writeRequestRecord({ requestId, action, data, metadata, createdAt
 export const lambdaHandler = async (event: APIGatewayProxyWebsocketEventV2): Promise<APIGatewayProxyResultV2> => {
     const region = process.env.AWS_REGION ?? 'us-east-2';
     const body = JSON.parse(event.body ?? '{}');
-    const requestId = body.requestId;
+    const requestId = body.detail.requestId;
     const action = body.action;
-    const num1 = body.data?.num1;
-    const num2 = body.data?.num2;
+    const num1 = body.detail.num1;
+    const num2 = body.detail.num2;
     const connectionId = event.requestContext.connectionId;
     const apiId = event.requestContext.apiId;
+
+    await logLogger.print(`Parsed body: ${JSON.stringify(body)}`);
 
     await writeRequestRecord({
         requestId: requestId,

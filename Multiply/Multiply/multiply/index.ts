@@ -30,45 +30,44 @@ const { ResponseEntity } = createEntities(client);
 
 type WriteResponseRecordParams =
     | {
-          requestId: string;
-          action: string;
-          success: true;
-          data?: { num1: string; num2: string; result: string };
-          metadata: { apiId: string; connectionId: string };
-          createdAt: number;
-          error?: never;
-      }
+    action: string;
+    detail: {
+        requestId: string;
+        failed: false;
+        data?: { num1: string; num2: string; result: string };
+        metadata: { apiId: string; connectionId: string };
+        createdAt: number;
+        error?: never;
+    };
+}
     | {
-          requestId: string;
-          action: string;
-          success: false;
-          error: string;
-          metadata: { apiId: string; connectionId: string };
-          createdAt: number;
-          data?: never;
-      };
+    action: string;
+    detail: {
+        requestId: string;
+        failed: true;
+        error: string;
+        metadata: { apiId: string; connectionId: string };
+        createdAt: number;
+        data?: never;
+    };
+};
 
-async function writeResponseRecord({
-    requestId,
-    action,
-    success,
-    error,
-    data,
-    metadata,
-    createdAt,
-}: WriteResponseRecordParams) {
+async function writeResponseRecord({ action, detail }: WriteResponseRecordParams) {
+    const { requestId, metadata, createdAt } = detail;
+    const success = !detail.failed;
+
     await ResponseEntity.put({
         requestId,
         transaction_type: 'response',
         action,
         success,
-        ...(success ? { data } : { error }),
+        ...(detail.failed ? { error: detail.error } : { data: detail.data }),
         metadata,
         createdAt,
     }).go();
 
     logLogger.print(`Response record written to LearningBasicMathTransactions for requestId: ${requestId}`);
-    return { requestId, action, success, error, data, metadata, createdAt };
+    return { action, detail };
 }
 
 const mathHandler = createHandler(deps);
@@ -107,26 +106,31 @@ export const lambdaHandler = async (
         const command = new PostToConnectionCommand({
             ConnectionId: connectionId,
             Data: JSON.stringify({
-                failed: false,
-                data: parsedResult,
-                metadata: { action: action, requestId: requestId },
+                action: action,
+                detail: {
+                    failed: false,
+                    data: parsedResult,
+                    requestId: requestId,
+                },
             }),
         });
         try {
             await writeResponseRecord({
-                requestId: requestId,
                 action: action,
-                success: true,
-                data: {
-                    num1: num1.toString(),
-                    num2: num2.toString(),
-                    result: JSON.stringify(parsedResult),
+                detail: {
+                    requestId: requestId,
+                    failed: false,
+                    data: {
+                        num1: num1.toString(),
+                        num2: num2.toString(),
+                        result: JSON.stringify(parsedResult),
+                    },
+                    metadata: {
+                        apiId: apiId,
+                        connectionId: connectionId,
+                    },
+                    createdAt: Date.now(),
                 },
-                metadata: {
-                    apiId: apiId,
-                    connectionId: connectionId,
-                },
-                createdAt: Date.now(),
             });
         } catch (dbErr) {
             await errorLogger.print(
@@ -139,19 +143,28 @@ export const lambdaHandler = async (
         const message = err instanceof Error ? err.message : 'Unknown error';
         const command = new PostToConnectionCommand({
             ConnectionId: connectionId,
-            Data: JSON.stringify({ failed: true, error: message, metadata: { action: action, requestId: requestId } }),
+            Data: JSON.stringify({
+                action: action,
+                detail: {
+                    failed: true,
+                    error: message,
+                    requestId: requestId,
+                },
+            }),
         });
         try {
             await writeResponseRecord({
-                requestId: requestId,
                 action: action,
-                success: false,
-                error: message,
-                metadata: {
-                    apiId: apiId,
-                    connectionId: connectionId,
+                detail: {
+                    requestId: requestId,
+                    failed: true,
+                    error: message,
+                    metadata: {
+                        apiId: apiId,
+                        connectionId: connectionId,
+                    },
+                    createdAt: Date.now(),
                 },
-                createdAt: Date.now(),
             });
         } catch (dbErr) {
             await errorLogger.print(
